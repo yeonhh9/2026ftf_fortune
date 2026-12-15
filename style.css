@@ -1,0 +1,34 @@
+@font-face{font-family:'MG Pixel';src:url(fonts/MoneygraphyPixel.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'MG Rounded';src:url(fonts/MoneygraphyRounded.woff2) format('woff2');font-display:swap}
+html,body{margin:0;height:100%;background:#050b1e;overflow:hidden}
+body{font-family:'MG Pixel',sans-serif}
+#wrap{position:fixed;left:50%;top:50%;width:390px;height:844px;transform-origin:0 0}
+#stage{position:relative;width:390px;height:844px;overflow:hidden;background:#050b1e;user-select:none;-webkit-user-select:none}
+a{text-decoration:none}
+button,textarea,input,select{font-family:'MG Pixel',sans-serif;font-weight:400}
+button{padding-top:3px;cursor:pointer}
+.abs{position:absolute}
+.pxo{padding:3px;background:#3a2014;clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))}
+.pxi{background:#fff3d6;clip-path:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+.pxb{border:none;border-radius:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;clip-path:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px))}
+.lb{display:block;font-size:12px;color:#3a2014;margin-bottom:3px}
+.in{box-sizing:border-box;width:100%;height:36px;border:2px solid #3a2014;background:#fffaf0;font-family:'MG Rounded',sans-serif;font-size:15px;color:#3a2014;padding:3px 10px 0;border-radius:0}
+.in::placeholder{color:rgba(58,32,20,.4)}
+@keyframes drop{0%{opacity:0;transform:translate(0,0) scale(.6)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.15)}}
+@keyframes push{0%{transform:scale(1);filter:brightness(1)}100%{transform:scale(3.2);filter:brightness(1.5) saturate(1.15)}}
+@keyframes flood{0%{opacity:0}45%{opacity:.12}75%{opacity:.55}100%{opacity:1}}
+@keyframes arrive{0%{opacity:1}100%{opacity:0}}
+@keyframes settle{0%{transform:scale(1.14)}100%{transform:scale(1)}}
+@keyframes fall{0%{transform:translateY(-20px);opacity:0}10%{opacity:.8}100%{transform:translateY(860px);opacity:.8}}
+@keyframes pulse{0%,100%{opacity:1;transform:translateY(0)}50%{opacity:.6;transform:translateY(-3px)}}
+@keyframes cardIn{0%{opacity:0;transform:translateX(var(--sx))}100%{opacity:1;transform:translateX(0)}}
+@keyframes grow{0%{opacity:0;transform:scale(.45)}100%{opacity:1;transform:scale(1)}}
+.pt{position:absolute;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff 0%,#eef3fb 55%,rgba(225,235,250,0) 78%);filter:blur(.6px);animation:drop 1.4s ease-in forwards;pointer-events:none}
+.zoom{animation:push 2.6s cubic-bezier(.45,.05,.85,.45) forwards}
+.fl{animation:flood 2.6s ease-in forwards}
+.ar{animation:arrive 1.2s ease-out forwards;pointer-events:none}
+.st{animation:settle 1.6s cubic-bezier(.2,.8,.2,1) both}
+.sn{position:absolute;top:0;width:4px;height:4px;border-radius:50%;background:#fff;animation:fall 9s linear infinite}
+.hint{animation:pulse 1.6s ease-in-out infinite}
+.cin{animation:cardIn .38s cubic-bezier(.2,.8,.2,1) both}
+.gr{animation:grow .45s cubic-bezier(.2,.8,.2,1) both}
