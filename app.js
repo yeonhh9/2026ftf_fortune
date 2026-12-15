@@ -2,10 +2,26 @@
 var NAME = '00';
 var wrap = document.getElementById('wrap');
 var stage = document.getElementById('stage');
+/* 폭은 390 고정, 높이는 기기에 맞춰 늘고 줄어요(최소 700). 배경 그림(390x844)은 꽉 차게 잘라 써요. */
+var H = 844, ART = { k: 1, ox: 0, oy: 0 };
 function fit() {
-  var s = Math.min(window.innerWidth / 390, window.innerHeight / 844);
+  var w = window.innerWidth, h = window.innerHeight;
+  var s = Math.min(w / 390, h / 700);
+  H = Math.round(h / s);
+  wrap.style.height = H + 'px'; stage.style.height = H + 'px';
   wrap.style.transform = 'scale(' + s + ') translate(-50%,-50%)';
+  if (H >= 844) { var k = H / 844; ART = { k: k, ox: Math.round((390 - 390 * k) / 2), oy: 0 }; }
+  else ART = { k: 1, ox: 0, oy: Math.round((H - 844) / 2) };
+  Array.prototype.forEach.call(document.querySelectorAll('.artb'), function (el) { el.style.transform = artT(); });
+  placeHint();
 }
+function placeHint() {
+  var u2 = document.getElementById('ui2'), form = document.getElementById('form'); if (!u2 || !form) return;
+  u2.style.top = Math.min(artY(556), form.offsetTop - u2.offsetHeight - 10) + 'px';
+}
+function artT() { return 'translate(' + ART.ox + 'px,' + ART.oy + 'px) scale(' + ART.k + ')'; }
+function artY(y) { return Math.round(ART.oy + y * ART.k); }
+function artOpen() { return '<div class="abs artb" style="left:0;top:0;width:390px;height:844px;transform-origin:0 0;transform:' + artT() + '">'; }
 window.addEventListener('resize', fit); fit();
 function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 var T = [];
@@ -26,15 +42,15 @@ go.out = function () {
   O = { holes: [], cells: {}, phase: 'snow', done: false, f: { bd: '', bt: '', bp: '', unk: false, sx: '여성' }, lx: -999, ly: -999, down: false, pid: 0 };
   var opts = window.CITIES.map(function (c) { return '<option value="' + c + '">'; }).join('');
   stage.innerHTML =
-    '<div id="ext" class="abs" style="left:0;top:0;width:390px;height:844px;transform-origin:206px 395px">' +
+    artOpen() + '<div id="ext" class="abs" style="left:0;top:0;width:390px;height:844px;transform-origin:206px 395px">' +
     '<img src="assets/tent-closed.webp" class="abs" style="left:0;top:0;width:390px;height:844px;pointer-events:none" alt="">' +
     '<img id="buried" src="assets/tent-buried.webp" class="abs" style="left:0;top:0;width:390px;height:844px;pointer-events:none;transition:opacity .5s ease;-webkit-mask-composite:source-in;mask-composite:intersect;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat" alt="">' +
     '<div id="glow" class="abs" style="left:40px;top:450px;width:330px;height:150px;background:radial-gradient(closest-side,rgba(255,185,95,.75),rgba(255,185,95,.3) 55%,rgba(255,185,95,0) 100%);mix-blend-mode:screen;opacity:0;pointer-events:none"></div>' +
     '<div id="cold" class="abs" style="left:0;top:0;width:390px;height:844px;background:#0a2a6a;mix-blend-mode:multiply;opacity:.3;pointer-events:none"></div>' +
-    '<div id="parts" class="abs" style="left:0;top:0;width:390px;height:844px;pointer-events:none"></div></div>' +
-    '<div class="abs" style="left:30px;top:0;width:350px;height:844px;overflow:hidden;pointer-events:none"><div class="sn" style="left:20px;animation-delay:-1s"></div><div class="sn" style="left:90px;animation-delay:-5s;width:3px;height:3px"></div><div class="sn" style="left:150px;animation-delay:-3s"></div><div class="sn" style="left:220px;animation-delay:-7s;width:3px;height:3px"></div><div class="sn" style="left:280px;animation-delay:-2s"></div><div class="sn" style="left:330px;animation-delay:-6s;width:3px;height:3px"></div></div>' +
+    '<div id="parts" class="abs" style="left:0;top:0;width:390px;height:844px;pointer-events:none"></div></div></div>' +
+    '<div class="abs" style="left:30px;top:0;width:350px;height:100%;overflow:hidden;pointer-events:none"><div class="sn" style="left:20px;animation-delay:-1s"></div><div class="sn" style="left:90px;animation-delay:-5s;width:3px;height:3px"></div><div class="sn" style="left:150px;animation-delay:-3s"></div><div class="sn" style="left:220px;animation-delay:-7s;width:3px;height:3px"></div><div class="sn" style="left:280px;animation-delay:-2s"></div><div class="sn" style="left:330px;animation-delay:-6s;width:3px;height:3px"></div></div>' +
     '<div id="ui1" class="abs" style="left:0;top:46px;width:390px;text-align:center;transition:opacity .6s;pointer-events:none"><h1 style="margin:0;font-size:40px;line-height:1.1;font-weight:400;color:#fff3d6;text-shadow:0 0 22px rgba(255,170,70,.65),0 3px 10px rgba(0,0,0,.6)">흰수염 점집</h1></div>' +
-    '<div id="ui2" class="abs" style="left:0;top:556px;width:390px;text-align:center;transition:opacity .6s;pointer-events:none"><div class="hint" style="filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))"><span class="pxo" style="display:inline-block"><span id="hintT" class="pxi" style="display:block;padding:7px 14px 5px;font-size:13px;color:#3a2014">손가락으로 눈을 문질러 치워 보세요</span></span></div></div>' +
+    '<div id="ui2" class="abs" style="left:0;top:' + artY(556) + 'px;width:390px;text-align:center;transition:opacity .6s;pointer-events:none"><div class="hint" style="filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))"><span class="pxo" style="display:inline-block"><span id="hintT" class="pxi" style="display:block;padding:7px 14px 5px;font-size:13px;color:#3a2014">손가락으로 눈을 문질러 치워 보세요</span></span></div></div>' +
     '<form id="form" class="abs" style="left:20px;right:20px;bottom:16px;transition:opacity .6s,filter .5s;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))" onsubmit="return false"><div class="pxo"><div class="pxi">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;height:22px;padding:2px 10px 0;background:#3a2014;color:#fff3d6;font-size:13px"><span>INFORMATION</span><span style="color:#ffd27a">✦</span></div>' +
     '<div style="box-sizing:border-box;padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px">' +
@@ -45,7 +61,7 @@ go.out = function () {
     '<datalist id="cities">' + opts + '</datalist>' +
     '<button id="goBtn" type="button" class="pxb" style="display:none;height:42px;border:3px solid #3a2014;background:#ffd27a;color:#3a2014;font-size:16px;opacity:.55;transition:opacity .3s">점 보러 가기 ▶</button>' +
     '</div></div></div></form>' +
-    '<div id="enterFl" class="fl abs" style="display:none;left:0;top:0;width:390px;height:844px;background:#ffd9a0;pointer-events:none"></div>';
+    '<div id="enterFl" class="fl abs" style="display:none;left:0;top:0;width:390px;height:100%;background:#ffd9a0;pointer-events:none"></div>';
   var form = document.getElementById('form');
   ['pointerdown', 'pointermove', 'pointerup'].forEach(function (ev) { form.addEventListener(ev, function (e) { e.stopPropagation(); }); });
   var bd = document.getElementById('bd'), bt = document.getElementById('bt'), bp = document.getElementById('bp'), unk = document.getElementById('unk'), sx = document.getElementById('sx');
@@ -64,7 +80,7 @@ go.out = function () {
   stage.onpointerup = stage.onpointerleave = function () { O.down = false; };
   updOut();
 };
-function pos(e) { var r = stage.getBoundingClientRect(); var k = 390 / r.width; return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k }; }
+function pos(e) { var r = stage.getBoundingClientRect(); var k = 390 / r.width; return { x: ((e.clientX - r.left) * k - ART.ox) / ART.k, y: ((e.clientY - r.top) * k - ART.oy) / ART.k }; }
 function startEnter(t1, t2) {
   later(function () { O.phase = 'enter'; document.getElementById('ext').className = 'abs zoom'; document.getElementById('ext').style.cssText += 'left:0;top:0;width:390px;height:844px;transform-origin:206px 395px'; document.getElementById('enterFl').style.display = 'block'; updOut(); }, t1);
   later(function () { go.inside(); }, t2);
@@ -116,6 +132,7 @@ function updOut() {
     el.style.borderColor = bad ? '#e8731c' : '#3a2014'; el.style.boxShadow = bad ? '0 0 0 3px rgba(255,150,40,.55)' : 'none';
   });
   var g = document.getElementById('goBtn'); g.style.display = wait ? 'flex' : 'none'; g.style.opacity = valid(s.f) ? 1 : .55;
+  placeHint();
 }
 
 /* ---------- 천막 안 ---------- */
@@ -124,13 +141,13 @@ go.inside = function () {
   var ln = 0;
   function draw() {
     stage.innerHTML =
-      '<div class="st abs" style="left:0;top:0;width:390px;height:844px;overflow:hidden;background:#2a0f08">' +
-      '<img src="assets/inside.webp" class="abs" style="left:0;top:0;width:390px;height:844px" alt="">' +
+      '<div class="st abs" style="left:0;top:0;width:390px;height:100%;overflow:hidden;background:#2a0f08">' +
+      '' + artOpen() + '<img src="assets/inside.webp" class="abs" style="left:0;top:0;width:390px;height:844px" alt=""></div>' +
       (ln === 1 ? '<div class="abs" style="left:24px;right:24px;bottom:148px;display:flex;flex-direction:column;gap:12px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))"><div id="c1" class="pxo" style="cursor:pointer"><span class="pxi" style="display:flex;align-items:center;gap:8px;height:48px;padding:3px 16px 0;font-size:16px;color:#3a2014"><span style="color:#d83a34">▶</span>타고난 나에 대해 듣는다</span></div><div id="c2" class="pxo" style="cursor:pointer"><span class="pxi" style="display:flex;align-items:center;gap:8px;height:48px;padding:3px 16px 0;font-size:16px;color:#3a2014"><span style="color:#d83a34">▶</span>2027 새해 흐름을 듣는다</span></div></div>' : '') +
       '<div id="dlg" class="abs" style="left:14px;right:14px;bottom:22px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45));cursor:pointer"><div class="pxo"><div class="pxi" style="padding:2px"><div style="position:relative;box-sizing:border-box;min-height:78px;border:2px solid #c9a06a;padding:20px 16px 14px;font-size:17px;line-height:1.6;color:#3a2014;word-break:keep-all;white-space:pre-line">' +
       (ln === 0 ? '어서 와요, ' + NAME + '님\n당신에 대해 이야기해줄게요.' : '어떤 이야기가 궁금한가요?') +
       '<span class="hint" style="position:absolute;right:10px;bottom:2px;font-size:12px;color:#d83a34;opacity:' + (ln === 0 ? 1 : 0) + '">▼</span></div></div></div><div class="pxo abs" style="left:12px;top:-15px"><div style="display:flex;align-items:center;justify-content:center;height:22px;padding:2px 14px 0;background:#ffd27a;color:#3a2014;font-size:13px">흰수염</div></div></div>' +
-      '<div class="ar abs" style="left:0;top:0;width:390px;height:844px;background:#ffd9a0"></div></div>';
+      '<div class="ar abs" style="left:0;top:0;width:390px;height:100%;background:#ffd9a0"></div></div>';
     document.getElementById('dlg').onclick = function () { if (ln === 0) { ln = 1; draw(); } };
     if (ln === 1) { document.getElementById('c1').onclick = function () { go.cards('life', 0, 'save'); }; document.getElementById('c2').onclick = function () { go.cards('y27', 0, 'save'); }; }
   }
@@ -149,7 +166,7 @@ var BTN = 'height:54px;background:#fff3d6;color:#4a2c1a;font-size:17px;';
 function drawCards() {
   var D = window.CARDS[C.mode], total = D.length, idx = C.idx, isEnd = idx >= total;
   var segs = ''; for (var i = 0; i < total; i++) segs += '<div style="flex:1;height:5px;border-radius:3px;background:' + (i <= idx ? '#ffd27a' : 'rgba(255,243,214,.3)') + '"></div>';
-  var h = '<div class="abs" style="left:0;top:0;width:390px;height:844px;background-color:#2a1710;background-image:radial-gradient(rgba(255,233,168,.09) 1.5px,transparent 1.5px);background-size:26px 26px;touch-action:pan-y">' +
+  var h = '<div class="abs" style="left:0;top:0;width:390px;height:100%;background-color:#2a1710;background-image:radial-gradient(rgba(255,233,168,.09) 1.5px,transparent 1.5px);background-size:26px 26px;touch-action:pan-y">' +
     '<div class="abs" style="left:20px;right:20px;top:20px;display:flex;flex-direction:column;gap:10px;pointer-events:none"><div style="display:flex;gap:4px">' + segs + '</div><div style="display:flex;align-items:center;justify-content:space-between"><span style="padding-top:3px;font-size:15px;color:#ffd27a">' + LABEL[C.mode] + '</span><span style="padding-top:3px;font-size:15px;color:#ffe9a8">' + (isEnd ? total : idx + 1) + ' / ' + total + '</span></div></div>';
   var sx = C.dir > 0 ? 40 : -40;
   if (!isEnd) {
@@ -196,7 +213,7 @@ function copyText() {
 }
 function toast(m) {
   var d = document.createElement('div'); d.textContent = m;
-  d.style.cssText = 'position:absolute;left:50%;top:640px;transform:translateX(-50%);background:#fff3d6;color:#3a2014;padding:10px 16px 8px;font-size:14px;z-index:9';
+  d.style.cssText = 'position:absolute;left:50%;bottom:160px;transform:translateX(-50%);background:#fff3d6;color:#3a2014;padding:10px 16px 8px;font-size:14px;z-index:9';
   stage.appendChild(d); setTimeout(function () { d.remove(); }, 1600);
 }
 function saveImage() {
@@ -232,14 +249,14 @@ go.farewell = function () {
     return '<div id="dlg" class="abs" style="left:14px;right:14px;bottom:22px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45));cursor:pointer"><div class="pxo"><div class="pxi" style="padding:2px"><div style="position:relative;box-sizing:border-box;min-height:78px;border:2px solid #c9a06a;padding:20px 16px 20px;font-size:17px;line-height:1.6;color:#3a2014;word-break:keep-all">' + esc(text) + '<span class="hint" style="position:absolute;right:10px;bottom:2px;font-size:12px;color:#d83a34;opacity:' + (arrow ? 1 : 0) + '">▼</span></div></div></div><div class="pxo abs" style="left:12px;top:-15px"><div style="display:flex;align-items:center;justify-content:center;height:22px;padding:2px 14px 0;background:#ffd27a;color:#3a2014;font-size:13px">흰수염</div></div></div>';
   }
   function draw() {
-    var base = '<div class="abs" style="left:0;top:0;width:390px;height:844px;background:#2a0f08"><img src="assets/inside.webp" class="abs" style="left:0;top:0;width:390px;height:844px" alt="">';
+    var base = '<div class="abs" style="left:0;top:0;width:390px;height:100%;background:#2a0f08">' + artOpen() + '<img src="assets/inside.webp" class="abs" style="left:0;top:0;width:390px;height:844px" alt=""></div>';
     var h = base;
     if (F.phase === 'talk') h += dlg(lines[F.ln], F.ln < 3);
     if (F.phase === 'fee') h += dlg(lines[3], false) + '<div class="abs" style="left:0;top:380px;width:390px;text-align:center"><div id="pill" class="hint" style="display:inline-block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45));cursor:pointer"><span class="pxo" style="display:inline-block"><span class="pxi" style="display:block;padding:11px 20px 9px;font-size:17px;color:#3a2014">흰수염에게 복채 내기</span></span></div></div>';
     if (F.phase === 'write') h += '<div class="gr abs" style="left:18px;right:18px;top:150px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))"><div class="pxo"><div class="pxi"><div style="display:flex;align-items:center;justify-content:space-between;height:26px;padding:3px 10px 0;background:#3a2014;color:#fff3d6;font-size:14px"><span>복채 내기</span><span id="x" style="color:#ffd27a;cursor:pointer;font-size:16px">✕</span></div><div style="box-sizing:border-box;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px"><div style="font-size:15px;color:#3a2014">올해 다짐을 적어 주세요</div><textarea id="pl" maxlength="120" placeholder="예: 올해는 하나를 정해서 꾸준히 해 볼게요." style="box-sizing:border-box;width:100%;height:170px;resize:none;border:2px solid #3a2014;border-radius:0;background:#fffaf0;font-family:\'MG Rounded\',sans-serif;font-size:17px;line-height:1.6;color:#3a2014;padding:10px 12px">' + esc(F.pledge) + '</textarea><div style="display:flex;justify-content:space-between;font-family:\'MG Rounded\',sans-serif;font-size:13px;color:rgba(58,32,20,.6)"><span>복채는 마음으로 받아요</span><span id="cnt">' + F.pledge.length + ' / 120</span></div><button id="pay" type="button" class="pxb" style="height:50px;border:3px solid #3a2014;background:#ffd27a;color:#3a2014;font-size:17px;opacity:' + (F.pledge.trim() ? 1 : .5) + '">복채 지불하기 ▶</button></div></div></div></div>';
-    if (F.phase === 'paid') h += dlg('다짐은 잘 받았다. 그 마음 잊지 말고, 복 많이 받고 가거라!', true) + '<div class="ar abs" style="left:0;top:0;width:390px;height:844px;background:#ffd9a0"></div>';
+    if (F.phase === 'paid') h += dlg('다짐은 잘 받았다. 그 마음 잊지 말고, 복 많이 받고 가거라!', true) + '<div class="ar abs" style="left:0;top:0;width:390px;height:100%;background:#ffd9a0"></div>';
     h += '</div>';
-    if (F.phase === 'out') h = '<div class="abs" style="left:0;top:0;width:390px;height:844px;background:#050b1e"><img src="assets/tent-closed.webp" class="abs" style="left:0;top:0;width:390px;height:844px" alt=""><div class="abs" style="left:30px;top:0;width:350px;height:844px;overflow:hidden;pointer-events:none"><div class="sn" style="left:20px;animation-delay:-1s"></div><div class="sn" style="left:90px;animation-delay:-5s;width:3px;height:3px"></div><div class="sn" style="left:150px;animation-delay:-3s"></div><div class="sn" style="left:220px;animation-delay:-7s;width:3px;height:3px"></div><div class="sn" style="left:280px;animation-delay:-2s"></div><div class="sn" style="left:330px;animation-delay:-6s;width:3px;height:3px"></div></div><div class="abs" style="left:0;top:46px;width:390px;text-align:center"><h1 style="margin:0;font-size:40px;line-height:1.1;font-weight:400;color:#fff3d6;text-shadow:0 0 22px rgba(255,170,70,.65),0 3px 10px rgba(0,0,0,.6)">흰수염 점집</h1></div><div class="abs" style="left:0;top:556px;width:390px;text-align:center"><span class="pxo" style="display:inline-block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))"><span class="pxi" style="display:block;padding:9px 16px 7px;font-size:15px;color:#3a2014">새해 복 많이 받으세요</span></span></div><button id="again" class="pxb abs" style="left:20px;right:20px;bottom:24px;height:50px;background:#fff3d6;color:#4a2c1a;font-size:16px">처음으로</button></div>';
+    if (F.phase === 'out') h = '<div class="abs" style="left:0;top:0;width:390px;height:100%;background:#050b1e">' + artOpen() + '<img src="assets/tent-closed.webp" class="abs" style="left:0;top:0;width:390px;height:844px" alt=""></div><div class="abs" style="left:30px;top:0;width:350px;height:100%;overflow:hidden;pointer-events:none"><div class="sn" style="left:20px;animation-delay:-1s"></div><div class="sn" style="left:90px;animation-delay:-5s;width:3px;height:3px"></div><div class="sn" style="left:150px;animation-delay:-3s"></div><div class="sn" style="left:220px;animation-delay:-7s;width:3px;height:3px"></div><div class="sn" style="left:280px;animation-delay:-2s"></div><div class="sn" style="left:330px;animation-delay:-6s;width:3px;height:3px"></div></div><div class="abs" style="left:0;top:46px;width:390px;text-align:center"><h1 style="margin:0;font-size:40px;line-height:1.1;font-weight:400;color:#fff3d6;text-shadow:0 0 22px rgba(255,170,70,.65),0 3px 10px rgba(0,0,0,.6)">흰수염 점집</h1></div><div class="abs" style="left:0;top:556px;width:390px;text-align:center"><span class="pxo" style="display:inline-block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))"><span class="pxi" style="display:block;padding:9px 16px 7px;font-size:15px;color:#3a2014">새해 복 많이 받으세요</span></span></div><button id="again" class="pxb abs" style="left:20px;right:20px;bottom:24px;height:50px;background:#fff3d6;color:#4a2c1a;font-size:16px">처음으로</button></div>';
     stage.innerHTML = h;
     var d = document.getElementById('dlg');
     if (d) d.onclick = function () {

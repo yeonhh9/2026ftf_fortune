@@ -19,7 +19,7 @@ button{padding-top:3px;cursor:pointer}
 @keyframes flood{0%{opacity:0}45%{opacity:.12}75%{opacity:.55}100%{opacity:1}}
 @keyframes arrive{0%{opacity:1}100%{opacity:0}}
 @keyframes settle{0%{transform:scale(1.14)}100%{transform:scale(1)}}
-@keyframes fall{0%{transform:translateY(-20px);opacity:0}10%{opacity:.8}100%{transform:translateY(860px);opacity:.8}}
+@keyframes fall{0%{transform:translateY(-20px);opacity:0}10%{opacity:.8}100%{transform:translateY(1100px);opacity:.8}}
 @keyframes pulse{0%,100%{opacity:1;transform:translateY(0)}50%{opacity:.6;transform:translateY(-3px)}}
 @keyframes cardIn{0%{opacity:0;transform:translateX(var(--sx))}100%{opacity:1;transform:translateX(0)}}
 @keyframes grow{0%{opacity:0;transform:scale(.45)}100%{opacity:1;transform:scale(1)}}
