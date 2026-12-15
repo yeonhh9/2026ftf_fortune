@@ -60,10 +60,10 @@ go.out = function () {
   O = { holes: [], cells: {}, phase: 'snow', done: false, f: { nm: '', bd: '', bt: '', bp: '', unk: false, sx: '여성', cal: '양력', leap: false, ap: '' }, lx: -999, ly: -999, down: false, pid: 0 };
   var opts = window.CITIES.map(function (c) { return '<option value="' + c + '">'; }).join('');
   stage.innerHTML =
-    artOpen() + '<div id="ext" class="abs" style="left:0;top:0;width:390px;height:844px;transform-origin:206px 395px">' +
+    artOpen() + '<div id="ext" class="abs" style="left:0;top:0;width:390px;height:844px;transform-origin:90px 449px">' +
     '<img src="assets/tent-closed.webp" class="abs" style="left:0;top:0;width:390px;height:844px;pointer-events:none" alt="">' +
     '<img id="buried" src="assets/tent-buried.webp" class="abs" style="left:0;top:0;width:390px;height:844px;pointer-events:none;transition:opacity .5s ease;-webkit-mask-composite:source-in;mask-composite:intersect;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat" alt="">' +
-    '<div id="glow" class="abs" style="left:40px;top:450px;width:330px;height:150px;background:radial-gradient(closest-side,rgba(255,185,95,.75),rgba(255,185,95,.3) 55%,rgba(255,185,95,0) 100%);mix-blend-mode:screen;opacity:0;pointer-events:none"></div>' +
+    '<div id="glow" class="abs" style="left:20px;top:380px;width:280px;height:140px;background:radial-gradient(closest-side,rgba(255,185,95,.75),rgba(255,185,95,.3) 55%,rgba(255,185,95,0) 100%);mix-blend-mode:screen;opacity:0;pointer-events:none"></div>' +
     '<div id="cold" class="abs" style="left:0;top:0;width:390px;height:844px;background:#0a2a6a;mix-blend-mode:multiply;opacity:.3;pointer-events:none"></div>' +
     '<div id="parts" class="abs" style="left:0;top:0;width:390px;height:844px;pointer-events:none"></div></div></div>' +
     '<div class="abs" style="left:30px;top:0;width:350px;height:100%;overflow:hidden;pointer-events:none"><div class="sn" style="left:20px;animation-delay:-1s"></div><div class="sn" style="left:90px;animation-delay:-5s;width:3px;height:3px"></div><div class="sn" style="left:150px;animation-delay:-3s"></div><div class="sn" style="left:220px;animation-delay:-7s;width:3px;height:3px"></div><div class="sn" style="left:280px;animation-delay:-2s"></div><div class="sn" style="left:330px;animation-delay:-6s;width:3px;height:3px"></div></div>' +
@@ -108,7 +108,7 @@ go.out = function () {
 };
 function pos(e) { var r = stage.getBoundingClientRect(); var k = 390 / r.width; return { x: ((e.clientX - r.left) * k - ART.ox) / ART.k, y: ((e.clientY - r.top) * k - ART.oy) / ART.k }; }
 function startEnter(t1, t2) {
-  later(function () { O.phase = 'enter'; document.getElementById('ext').className = 'abs zoom'; document.getElementById('ext').style.cssText += 'left:0;top:0;width:390px;height:844px;transform-origin:206px 395px'; document.getElementById('enterFl').style.display = 'block'; updOut(); }, t1);
+  later(function () { O.phase = 'enter'; document.getElementById('ext').className = 'abs zoom'; document.getElementById('ext').style.cssText += 'left:0;top:0;width:390px;height:844px;transform-origin:90px 449px'; document.getElementById('enterFl').style.display = 'block'; updOut(); }, t1);
   later(function () { go.inside(); }, t2);
 }
 function knock(x, y, tap) {
