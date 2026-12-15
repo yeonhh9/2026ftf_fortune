@@ -1,5 +1,7 @@
 (function () {
-var NAME = '00';
+var NAME = '';
+var R = null; /* 입력으로 만든 결과(카드·덕담·풀이). 계산에 실패하면 null이고 data.js 고정 문구로 보여 줘요 */
+var HAS_CALC = !!(window.Calc && window.Ziwei && window.Phrases);
 var wrap = document.getElementById('wrap');
 var stage = document.getElementById('stage');
 /* 폭은 390 고정, 높이는 기기에 맞춰 늘고 줄어요(최소 700). 배경 그림(390x844)은 꽉 차게 잘라 써요. */
@@ -32,14 +34,30 @@ var go = {};
 /* ---------- 입장 ---------- */
 var O = null;
 var COLS = 9, ROWS = 9;
-function okBd(f) { return /^\d{4}[-./]?\d{2}[-./]?\d{2}$/.test((f.bd || '').trim()); }
+function dparts(f) { var d = (f.bd || '').replace(/\D/g, ''); return { y: +d.slice(0, 4), m: +d.slice(4, 6), d: +d.slice(6, 8) }; }
+function inputOf(f, dateOnly) {
+  var p = dparts(f), t = (f.bt || '').replace(/\D/g, ''), tt = t.length === 3 ? '0' + t : t;
+  var unk = dateOnly ? true : !!f.unk;
+  return { calendar: f.cal === '음력' ? 'lunar' : 'solar', y: p.y, m: p.m, d: p.d, leap: f.cal === '음력' && !!f.leap,
+    h: unk ? 12 : +tt.slice(0, 2), mi: unk ? 0 : +tt.slice(2, 4), unknownTime: unk,
+    ampm: unk && !dateOnly ? ({ '오전': 'am', '오후': 'pm' })[f.ap] || null : null,
+    city: dateOnly ? '서울' : (f.bp || '').trim(), gender: f.sx || '여성' };
+}
+var DCACHE = {};
+function dateErr(f) {
+  if (!HAS_CALC) return '';
+  var k = [f.bd, f.cal, f.leap].join('|');
+  if (!(k in DCACHE)) { try { var r = window.Calc.compute(inputOf(f, true)); DCACHE[k] = r && r.error ? r.error : ''; } catch (e) { DCACHE[k] = ''; } }
+  return DCACHE[k];
+}
+function okBd(f) { return /^\d{4}[-./]?\d{2}[-./]?\d{2}$/.test((f.bd || '').trim()) && !dateErr(f); }
 function okBt(f) { return f.unk || /^([01]?\d|2[0-3]):?[0-5]\d$/.test((f.bt || '').trim()); }
 function okBp(f) { return window.CITIES.indexOf((f.bp || '').trim()) >= 0; }
 function valid(f) { return okBd(f) && okBt(f) && okBp(f); }
 
 go.out = function () {
-  clearT();
-  O = { holes: [], cells: {}, phase: 'snow', done: false, f: { bd: '', bt: '', bp: '', unk: false, sx: '여성' }, lx: -999, ly: -999, down: false, pid: 0 };
+  clearT(); R = null;
+  O = { holes: [], cells: {}, phase: 'snow', done: false, f: { nm: '', bd: '', bt: '', bp: '', unk: false, sx: '여성', cal: '양력', leap: false, ap: '' }, lx: -999, ly: -999, down: false, pid: 0 };
   var opts = window.CITIES.map(function (c) { return '<option value="' + c + '">'; }).join('');
   stage.innerHTML =
     artOpen() + '<div id="ext" class="abs" style="left:0;top:0;width:390px;height:844px;transform-origin:206px 395px">' +
@@ -54,10 +72,13 @@ go.out = function () {
     '<form id="form" class="abs" style="left:20px;right:20px;bottom:16px;transition:opacity .6s,filter .5s;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))" onsubmit="return false"><div class="pxo"><div class="pxi">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;height:22px;padding:2px 10px 0;background:#3a2014;color:#fff3d6;font-size:13px"><span>INFORMATION</span><span style="color:#ffd27a">✦</span></div>' +
     '<div style="box-sizing:border-box;padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px">' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="lb">생년월일</label><input id="bd" class="in" type="text" inputmode="numeric" placeholder="YYYY-MM-DD"></div>' +
-    '<div><label class="lb">태어난 곳 (시/군)</label><input id="bp" class="in" type="text" list="cities" placeholder="예: 수원, 속초"></div></div>' +
-    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="lb">태어난 시각</label><input id="bt" class="in" type="text" inputmode="numeric" placeholder="HH:MM"><label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:#3a2014"><input id="unk" type="checkbox" style="width:16px;height:16px;margin:0">태어난 시각을 몰라요</label></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="lb">이름 (선택)</label><input id="nm" class="in" type="text" maxlength="8" placeholder="예: 홍길동" autocomplete="off"></div>' +
     '<div><label class="lb">성별</label><select id="sx" class="in"><option>여성</option><option>남성</option></select></div></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="lb">생년월일</label><input id="bd" class="in" type="text" inputmode="numeric" placeholder="YYYY-MM-DD"></div>' +
+    '<div><label class="lb">양력 / 음력</label><select id="cal" class="in"><option>양력</option><option>음력</option></select><label id="leapL" style="display:none;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:#3a2014"><input id="leap" type="checkbox" style="width:16px;height:16px;margin:0">윤달이에요</label></div></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="lb">태어난 시각</label><input id="bt" class="in" type="text" inputmode="numeric" placeholder="HH:MM"><label style="display:flex;align-items:center;gap:6px;margin-top:4px;font-size:12px;color:#3a2014"><input id="unk" type="checkbox" style="width:16px;height:16px;margin:0">시각을 몰라요</label><select id="ap" class="in" style="display:none;margin-top:4px;height:30px"><option value="">오전/오후도 몰라요</option><option>오전</option><option>오후</option></select></div>' +
+    '<div><label class="lb">태어난 곳 (시/군)</label><input id="bp" class="in" type="text" list="cities" placeholder="예: 수원, 속초"></div></div>' +
+    '<div id="err" style="display:none;font-size:12px;line-height:1.4;color:#c4300f;min-height:0"></div>' +
     '<datalist id="cities">' + opts + '</datalist>' +
     '<button id="goBtn" type="button" class="pxb" style="display:none;height:42px;border:3px solid #3a2014;background:#ffd27a;color:#3a2014;font-size:16px;opacity:.55;transition:opacity .3s">점 보러 가기 ▶</button>' +
     '</div></div></div></form>' +
@@ -69,8 +90,13 @@ go.out = function () {
   bt.addEventListener('input', function () { var d = bt.value.replace(/\D/g, '').slice(0, 4); bt.value = d.length > 2 ? d.slice(0, 2) + ':' + d.slice(2) : d; O.f.bt = bt.value; updOut(); });
   bp.addEventListener('input', function () { O.f.bp = bp.value; updOut(); });
   bp.addEventListener('change', function () { O.f.bp = bp.value; updOut(); });
-  unk.addEventListener('change', function () { O.f.unk = unk.checked; updOut(); });
+  unk.addEventListener('change', function () { O.f.unk = unk.checked; bt.disabled = unk.checked; bt.style.opacity = unk.checked ? .45 : 1; document.getElementById('ap').style.display = unk.checked ? 'block' : 'none'; updOut(); placeHint(); });
   sx.addEventListener('change', function () { O.f.sx = sx.value; });
+  var nm = document.getElementById('nm'), cal = document.getElementById('cal'), leap = document.getElementById('leap'), ap = document.getElementById('ap');
+  nm.addEventListener('input', function () { O.f.nm = nm.value; });
+  cal.addEventListener('change', function () { O.f.cal = cal.value; if (cal.value !== '음력') { O.f.leap = false; leap.checked = false; } document.getElementById('leapL').style.display = cal.value === '음력' ? 'flex' : 'none'; updOut(); placeHint(); });
+  leap.addEventListener('change', function () { O.f.leap = leap.checked; updOut(); });
+  ap.addEventListener('change', function () { O.f.ap = ap.value; });
   document.getElementById('goBtn').addEventListener('click', function () {
     if (!valid(O.f)) return;
     O.phase = 'snow2'; startEnter(500, 3100);
@@ -131,31 +157,48 @@ function updOut() {
     var el = document.getElementById(a[0]); var ok = a[1](s.f); var bad = wait && !ok;
     el.style.borderColor = bad ? '#e8731c' : '#3a2014'; el.style.boxShadow = bad ? '0 0 0 3px rgba(255,150,40,.55)' : 'none';
   });
+  var er = document.getElementById('err'), em = '';
+  if (wait) { if (/^\d{4}[-./]?\d{2}[-./]?\d{2}$/.test((s.f.bd || '').trim())) em = dateErr(s.f); }
+  er.textContent = em; er.style.display = em ? 'block' : 'none';
   var g = document.getElementById('goBtn'); g.style.display = wait ? 'flex' : 'none'; g.style.opacity = valid(s.f) ? 1 : .55;
   placeHint();
 }
 
 /* ---------- 천막 안 ---------- */
+function prepare() {
+  R = null; NAME = (O.f.nm || '').trim();
+  if (!HAS_CALC) return;
+  try {
+    var inp = inputOf(O.f), ch = window.Calc.compute(inp);
+    if (ch.error) return;
+    var zw = window.Ziwei.chartZiwei({ y: ch.input.y, m: ch.input.m, d: ch.input.d, h: inp.h, mi: inp.mi, unknownTime: inp.unknownTime, city: inp.city });
+    var sky = window.Calc.yearSky(2027, ch.dasha);
+    var r = window.Phrases.build(ch, zw, sky, NAME);
+    if (r.life.length === 10 && r.y27.length === 11) { R = r; window.CARDS = { life: r.life, y27: r.y27 }; }
+  } catch (e) { if (window.console) console.error(e); R = null; }
+  if (!R) window.CARDS = window.CARDS_STATIC;
+}
 go.inside = function () {
-  clearT(); stage.onpointerdown = stage.onpointermove = stage.onpointerup = stage.onpointerleave = null;
+  clearT(); prepare(); stage.onpointerdown = stage.onpointermove = stage.onpointerup = stage.onpointerleave = null;
   var ln = 0;
   function draw() {
     stage.innerHTML =
       '<div class="st abs" style="left:0;top:0;width:390px;height:100%;overflow:hidden;background:#2a0f08">' +
       '' + artOpen() + '<img src="assets/inside.webp" class="abs" style="left:0;top:0;width:390px;height:844px" alt=""></div>' +
-      (ln === 1 ? '<div class="abs" style="left:24px;right:24px;bottom:148px;display:flex;flex-direction:column;gap:12px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))"><div id="c1" class="pxo" style="cursor:pointer"><span class="pxi" style="display:flex;align-items:center;gap:8px;height:48px;padding:3px 16px 0;font-size:16px;color:#3a2014"><span style="color:#d83a34">▶</span>타고난 나에 대해 듣는다</span></div><div id="c2" class="pxo" style="cursor:pointer"><span class="pxi" style="display:flex;align-items:center;gap:8px;height:48px;padding:3px 16px 0;font-size:16px;color:#3a2014"><span style="color:#d83a34">▶</span>2027 새해 흐름을 듣는다</span></div></div>' : '') +
+      (ln === 2 ? '<div class="abs" style="left:24px;right:24px;bottom:148px;display:flex;flex-direction:column;gap:12px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))"><div id="c1" class="pxo" style="cursor:pointer"><span class="pxi" style="display:flex;align-items:center;gap:8px;height:48px;padding:3px 16px 0;font-size:16px;color:#3a2014"><span style="color:#d83a34">▶</span>타고난 나에 대해 듣는다</span></div><div id="c2" class="pxo" style="cursor:pointer"><span class="pxi" style="display:flex;align-items:center;gap:8px;height:48px;padding:3px 16px 0;font-size:16px;color:#3a2014"><span style="color:#d83a34">▶</span>2027 새해 흐름을 듣는다</span></div></div>' : '') +
       '<div id="dlg" class="abs" style="left:14px;right:14px;bottom:22px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45));cursor:pointer"><div class="pxo"><div class="pxi" style="padding:2px"><div style="position:relative;box-sizing:border-box;min-height:78px;border:2px solid #c9a06a;padding:20px 16px 14px;font-size:17px;line-height:1.6;color:#3a2014;word-break:keep-all;white-space:pre-line">' +
-      (ln === 0 ? '어서 와요, ' + NAME + '님\n당신에 대해 이야기해줄게요.' : '어떤 이야기가 궁금한가요?') +
-      '<span class="hint" style="position:absolute;right:10px;bottom:2px;font-size:12px;color:#d83a34;opacity:' + (ln === 0 ? 1 : 0) + '">▼</span></div></div></div><div class="pxo abs" style="left:12px;top:-15px"><div style="display:flex;align-items:center;justify-content:center;height:22px;padding:2px 14px 0;background:#ffd27a;color:#3a2014;font-size:13px">흰수염</div></div></div>' +
+      (ln === 0 ? '어서 오너라, ' + (HAS_CALC ? window.Phrases.callName(NAME) : (NAME ? NAME + '님' : '손님')) + '.\n너에 대해 이야기해 주마.' : (ln === 1 ? '점을 보기 전에 하나만 일러 두마.\n이 점괘는 재미로 보는 것이라 충분한 근거가 있는 건 아니니, 가볍게 들으려무나.' : '듣고 싶은 이야기를 골라 보려무나.')) +
+      '<span class="hint" style="position:absolute;right:10px;bottom:2px;font-size:12px;color:#d83a34;opacity:' + (ln < 2 ? 1 : 0) + '">▼</span></div></div></div><div class="pxo abs" style="left:12px;top:-15px"><div style="display:flex;align-items:center;justify-content:center;height:22px;padding:2px 14px 0;background:#ffd27a;color:#3a2014;font-size:13px">흰수염</div></div></div>' +
       '<div class="ar abs" style="left:0;top:0;width:390px;height:100%;background:#ffd9a0"></div></div>';
-    document.getElementById('dlg').onclick = function () { if (ln === 0) { ln = 1; draw(); } };
-    if (ln === 1) { document.getElementById('c1').onclick = function () { go.cards('life', 0, 'save'); }; document.getElementById('c2').onclick = function () { go.cards('y27', 0, 'save'); }; }
+    document.getElementById('dlg').onclick = function () { if (ln < 2) { ln++; draw(); } };
+    if (ln === 2) { document.getElementById('c1').onclick = function () { go.cards('life', 0, 'save'); }; document.getElementById('c2').onclick = function () { go.cards('y27', 0, 'save'); }; }
   }
   draw();
 };
 
 /* ---------- 카드 ---------- */
 var C = null;
+window.CARDS_STATIC = window.CARDS;
 var LABEL = { life: '타고난 나', y27: '2027 새해' };
 var OTHER = { life: '2027 운세도 확인하기', y27: '평생 운세도 확인하기' };
 go.cards = function (mode, idx, stg, dir) {
@@ -164,6 +207,7 @@ go.cards = function (mode, idx, stg, dir) {
 };
 var BTN = 'height:54px;background:#fff3d6;color:#4a2c1a;font-size:17px;';
 function drawCards() {
+  if (C.stage === 'page') return drawPage();
   var D = window.CARDS[C.mode], total = D.length, idx = C.idx, isEnd = idx >= total;
   var segs = ''; for (var i = 0; i < total; i++) segs += '<div style="flex:1;height:5px;border-radius:3px;background:' + (i <= idx ? '#ffd27a' : 'rgba(255,243,214,.3)') + '"></div>';
   var h = '<div class="abs" style="left:0;top:0;width:390px;height:100%;background-color:#2a1710;background-image:radial-gradient(rgba(255,233,168,.09) 1.5px,transparent 1.5px);background-size:26px 26px;touch-action:pan-y">' +
@@ -183,7 +227,7 @@ function drawCards() {
       '<div class="abs" style="left:28px;right:28px;bottom:28px;display:flex;flex-direction:column;gap:10px">';
     if (C.stage === 'save') h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button id="saveImg" class="pxb" style="' + BTN + 'font-size:16px">이미지로 저장</button><button id="copyTxt" class="pxb" style="' + BTN + 'font-size:16px">텍스트 복사</button></div><button id="toMore" class="pxb" style="height:54px;background:#ffd27a;color:#4a2c1a;font-size:18px">다음 ▶</button>';
     if (C.stage === 'more') h += '<button id="toDetail" class="pxb" style="' + BTN + '">자세한 풀이 보기</button><button id="sw" class="pxb" style="' + BTN + '">' + OTHER[C.mode] + '</button><button id="toFw" class="pxb" style="height:54px;background:#ffd27a;color:#4a2c1a;font-size:18px">마무리하고 산타에게 가기 ▶</button>';
-    if (C.stage === 'detail') h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="pxb" style="' + BTN + 'font-size:16px">사주</button><button class="pxb" style="' + BTN + 'font-size:16px">자미두수</button><button class="pxb" style="' + BTN + 'font-size:16px">탄생 별자리</button><button class="pxb" style="' + BTN + 'font-size:16px">인도 별자리</button></div><button id="toMore" class="pxb" style="height:54px;background:#ffd27a;color:#4a2c1a;font-size:18px">◀ 돌아가기</button>';
+    if (C.stage === 'detail') h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="pxb dtl" data-k="saju" style="' + BTN + 'font-size:16px">사주</button><button class="pxb dtl" data-k="ziwei" style="' + BTN + 'font-size:16px">자미두수</button><button class="pxb dtl" data-k="west" style="' + BTN + 'font-size:16px">탄생 별자리</button><button class="pxb dtl" data-k="vedic" style="' + BTN + 'font-size:16px">인도 별자리</button></div><button id="toMore" class="pxb" style="height:54px;background:#ffd27a;color:#4a2c1a;font-size:18px">◀ 돌아가기</button>';
     h += '</div>';
   }
   h += '</div>';
@@ -193,6 +237,7 @@ function drawCards() {
   if ($('prev')) $('prev').onclick = n(-1);
   if ($('next')) $('next').onclick = n(1);
   if ($('toMore')) $('toMore').onclick = function () { C.stage = 'more'; C.dir = 1; drawCards(); };
+  Array.prototype.forEach.call(document.querySelectorAll('.dtl'), function (b) { b.onclick = function () { C.key = b.getAttribute('data-k'); C.stage = 'page'; C.dir = 1; drawCards(); }; });
   if ($('toDetail')) $('toDetail').onclick = function () { C.stage = 'detail'; C.dir = 1; drawCards(); };
   if ($('sw')) $('sw').onclick = function () { go.cards(C.mode === 'life' ? 'y27' : 'life', 0, 'save'); };
   if ($('toFw')) $('toFw').onclick = function () { go.farewell(); };
@@ -201,6 +246,17 @@ function drawCards() {
   stage.onpointerdown = function (e) { C.x0 = e.clientX; };
   stage.onpointerup = function (e) { var dx = e.clientX - C.x0; if (Math.abs(dx) < 50) return; if (e.target.closest && e.target.closest('button')) return; var t = C.idx + (dx < 0 ? 1 : -1); if (t < 0 || t > total) return; C.dir = dx < 0 ? 1 : -1; C.idx = t; drawCards(); };
   stage.onpointermove = stage.onpointerleave = null;
+}
+function drawPage() {
+  var d = R ? R.detail(C.key) : { title: '', body: '' };
+  var body = d.body || '이 풀이는 입력하신 정보로 계산하지 못했어요.';
+  stage.innerHTML = '<div class="abs" style="left:0;top:0;width:390px;height:100%;background-color:#2a1710;background-image:radial-gradient(rgba(255,233,168,.09) 1.5px,transparent 1.5px);background-size:26px 26px">' +
+    '<div id="cs" class="cin abs" style="--sx:40px;left:28px;right:28px;top:28px;bottom:106px;box-sizing:border-box;padding:8px 6px 24px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffd27a transparent">' +
+    '<h2 style="margin:0;padding-top:3px;font-size:26px;line-height:1.35;color:#ffd27a;word-break:keep-all;font-weight:400">' + esc(d.title) + '</h2><div style="width:56px;height:4px;background:#e0533f;margin:14px 0 20px"></div>' +
+    '<p style="margin:0;font-family:\'MG Rounded\',sans-serif;font-size:17px;line-height:1.85;color:#fff3d6;word-break:keep-all;white-space:pre-line">' + esc(body) + '</p></div>' +
+    '<div class="abs" style="left:28px;right:28px;bottom:28px"><button id="pgBack" class="pxb" style="height:54px;width:100%;background:#ffd27a;color:#4a2c1a;font-size:18px">◀ 돌아가기</button></div></div>';
+  document.getElementById('pgBack').onclick = function () { C.stage = 'detail'; C.dir = -1; drawCards(); };
+  stage.onpointerdown = stage.onpointermove = stage.onpointerup = stage.onpointerleave = null;
 }
 function fullText() {
   return LABEL[C.mode] + '\n\n' + window.CARDS[C.mode].map(function (c) { return '■ ' + c.t + '\n' + c.b + '\n작은 팁: ' + c.tip; }).join('\n\n');
@@ -240,10 +296,11 @@ function saveImage() {
 /* ---------- 마무리 ---------- */
 go.farewell = function () {
   clearT(); stage.onpointerdown = stage.onpointermove = stage.onpointerup = stage.onpointerleave = null;
-  var lines = ['내가 준비한 점괘는 여기까지다.',
+  var lines = R ? R.santa : ['내가 준비한 점괘는 여기까지다.',
     '2026년은 너에게 하고 싶은 걸 하면서도 "이래도 되나" 하고 한 번 더 따져 보느라 마음이 바빴던 한 해였을 거다.',
     '올해는 배우고 생각하는 시간이 한 겹 더 켜지고, 가을엔 차분히 쌓아 둔 모습이 사람들 앞에 환하게 열릴 테니, 그 마음 그대로 빛나는 한 해가 되도록 응원하마!',
     '마지막으로, 올해 다짐을 복채로 내고 가려무나.'];
+  var LAST = lines.length - 1;
   var F = { phase: 'talk', ln: 0, pledge: '' };
   function dlg(text, arrow) {
     return '<div id="dlg" class="abs" style="left:14px;right:14px;bottom:22px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45));cursor:pointer"><div class="pxo"><div class="pxi" style="padding:2px"><div style="position:relative;box-sizing:border-box;min-height:78px;border:2px solid #c9a06a;padding:20px 16px 20px;font-size:17px;line-height:1.6;color:#3a2014;word-break:keep-all">' + esc(text) + '<span class="hint" style="position:absolute;right:10px;bottom:2px;font-size:12px;color:#d83a34;opacity:' + (arrow ? 1 : 0) + '">▼</span></div></div></div><div class="pxo abs" style="left:12px;top:-15px"><div style="display:flex;align-items:center;justify-content:center;height:22px;padding:2px 14px 0;background:#ffd27a;color:#3a2014;font-size:13px">흰수염</div></div></div>';
@@ -251,8 +308,8 @@ go.farewell = function () {
   function draw() {
     var base = '<div class="abs" style="left:0;top:0;width:390px;height:100%;background:#2a0f08">' + artOpen() + '<img src="assets/inside.webp" class="abs" style="left:0;top:0;width:390px;height:844px" alt=""></div>';
     var h = base;
-    if (F.phase === 'talk') h += dlg(lines[F.ln], F.ln < 3);
-    if (F.phase === 'fee') h += dlg(lines[3], false) + '<div class="abs" style="left:0;top:380px;width:390px;text-align:center"><div id="pill" class="hint" style="display:inline-block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45));cursor:pointer"><span class="pxo" style="display:inline-block"><span class="pxi" style="display:block;padding:11px 20px 9px;font-size:17px;color:#3a2014">흰수염에게 복채 내기</span></span></div></div>';
+    if (F.phase === 'talk') h += dlg(lines[F.ln], F.ln < LAST);
+    if (F.phase === 'fee') h += dlg(lines[LAST], false) + '<div class="abs" style="left:0;top:380px;width:390px;text-align:center"><div id="pill" class="hint" style="display:inline-block;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45));cursor:pointer"><span class="pxo" style="display:inline-block"><span class="pxi" style="display:block;padding:11px 20px 9px;font-size:17px;color:#3a2014">흰수염에게 복채 내기</span></span></div></div>';
     if (F.phase === 'write') h += '<div class="gr abs" style="left:18px;right:18px;top:150px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))"><div class="pxo"><div class="pxi"><div style="display:flex;align-items:center;justify-content:space-between;height:26px;padding:3px 10px 0;background:#3a2014;color:#fff3d6;font-size:14px"><span>복채 내기</span><span id="x" style="color:#ffd27a;cursor:pointer;font-size:16px">✕</span></div><div style="box-sizing:border-box;padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px"><div style="font-size:15px;color:#3a2014">올해 다짐을 적어 주세요</div><textarea id="pl" maxlength="120" placeholder="예: 올해는 하나를 정해서 꾸준히 해 볼게요." style="box-sizing:border-box;width:100%;height:170px;resize:none;border:2px solid #3a2014;border-radius:0;background:#fffaf0;font-family:\'MG Rounded\',sans-serif;font-size:17px;line-height:1.6;color:#3a2014;padding:10px 12px">' + esc(F.pledge) + '</textarea><div style="display:flex;justify-content:space-between;font-family:\'MG Rounded\',sans-serif;font-size:13px;color:rgba(58,32,20,.6)"><span>복채는 마음으로 받아요</span><span id="cnt">' + F.pledge.length + ' / 120</span></div><button id="pay" type="button" class="pxb" style="height:50px;border:3px solid #3a2014;background:#ffd27a;color:#3a2014;font-size:17px;opacity:' + (F.pledge.trim() ? 1 : .5) + '">복채 지불하기 ▶</button></div></div></div></div>';
     if (F.phase === 'paid') h += dlg('다짐은 잘 받았다. 그 마음 잊지 말고, 복 많이 받고 가거라!', true) + '<div class="ar abs" style="left:0;top:0;width:390px;height:100%;background:#ffd9a0"></div>';
     h += '</div>';
@@ -260,10 +317,10 @@ go.farewell = function () {
     stage.innerHTML = h;
     var d = document.getElementById('dlg');
     if (d) d.onclick = function () {
-      if (F.phase === 'talk') { if (F.ln < 3) F.ln++; else F.phase = 'fee'; draw(); }
+      if (F.phase === 'talk') { if (F.ln < LAST) F.ln++; else F.phase = 'fee'; draw(); }
       else if (F.phase === 'paid') { F.phase = 'out'; draw(); }
     };
-    if (F.phase === 'talk' && F.ln === 3) { }
+    if (F.phase === 'talk' && F.ln === LAST) { }
     var pill = document.getElementById('pill'); if (pill) pill.onclick = function () { F.phase = 'write'; draw(); };
     var x = document.getElementById('x'); if (x) x.onclick = function () { F.phase = 'fee'; draw(); };
     var pl = document.getElementById('pl');
